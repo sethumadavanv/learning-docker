@@ -1,31 +1,45 @@
 import { useState, useEffect } from 'react'
-import AccountForm from './components/AccountForm'
-import AccountList from './components/AccountList'
+import PaymentForm from './components/PaymentForm'
+import TransactionList from './components/TransactionList'
+import ChatWindow from './components/ChatWindow'
 import './App.css'
 
 function App() {
-  const [accounts, setAccounts] = useState([])
-  const API_URL = 'http://localhost:8080/accounts'
+  const [transactions, setTransactions] = useState([])
+  const API_URL = 'http://localhost:8080/payments'
 
-  const fetchAccounts = async () => {
+  const fetchTransactions = async () => {
     try {
       const response = await fetch(API_URL)
       const data = await response.json()
-      setAccounts(data)
+      // Sort by date desc
+      setTransactions(data.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)))
     } catch (error) {
-      console.error('Error fetching accounts:', error)
+      console.error('Error fetching transactions:', error)
     }
   }
 
+  const seedData = async () => {
+    await fetch(`${API_URL}/seed?count=50`, { method: 'POST' })
+    fetchTransactions()
+  }
+
   useEffect(() => {
-    fetchAccounts()
+    fetchTransactions()
   }, [])
 
   return (
     <div className="container">
-      <h1>🏦 React Bank</h1>
-      <AccountForm onAccountCreated={fetchAccounts} apiUrl={API_URL} />
-      <AccountList accounts={accounts} onTransactionComplete={fetchAccounts} apiUrl={API_URL} />
+      <header>
+        <h1>💳 Global Payment Processor</h1>
+        <button onClick={seedData} className="secondary-btn">Generate Mock Traffic</button>
+      </header>
+
+      <div className="dashboard-grid">
+        <PaymentForm onPaymentCreated={fetchTransactions} apiUrl={API_URL} />
+        <TransactionList transactions={transactions} />
+      </div>
+      <ChatWindow apiUrl={API_URL} />
     </div>
   )
 }

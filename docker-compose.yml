@@ -9,6 +9,7 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/mydb
       - SPRING_DATASOURCE_USERNAME=postgres
       - SPRING_DATASOURCE_PASSWORD=password
+      - GEMINI_API_KEY=AIzaSyA7rcwsJ_D52LwxLi-M7kbalpN94ZrNZUI
     depends_on:
       - db
 
