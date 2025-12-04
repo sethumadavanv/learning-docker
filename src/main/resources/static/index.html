@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Bank</title>
+    <style>
+        body { font-family: sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        h1 { color: #2c3e50; }
+        .card { border: 1px solid #ddd; padding: 15px; margin-bottom: 20px; border-radius: 5px; }
+        .form-group { margin-bottom: 10px; }
+        label { display: block; margin-bottom: 5px; }
+        input { padding: 8px; width: 200px; }
+        button { padding: 8px 15px; background-color: #3498db; color: white; border: none; border-radius: 3px; cursor: pointer; }
+        button:hover { background-color: #2980b9; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { text-align: left; padding: 10px; border-bottom: 1px solid #eee; }
+        .action-btn { padding: 5px 10px; font-size: 0.9em; margin-right: 5px; }
+        .deposit-btn { background-color: #27ae60; }
+        .withdraw-btn { background-color: #e74c3c; }
+    </style>
+</head>
+<body>
+    <h1>🏦 Simple Bank</h1>
+
+    <div class="card">
+        <h3>Create New Account</h3>
+        <div class="form-group">
+            <label for="ownerName">Owner Name:</label>
+            <input type="text" id="ownerName" placeholder="e.g. Alice">
+            <button onclick="createAccount()">Create Account</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Accounts</h3>
+        <table id="accountsTable">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Owner</th>
+                    <th>Balance</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Accounts will be loaded here -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        const API_URL = '/accounts';
+
+        async function loadAccounts() {
+            const response = await fetch(API_URL);
+            const accounts = await response.json();
+            const tbody = document.querySelector('#accountsTable tbody');
+            tbody.innerHTML = '';
+            
+            accounts.forEach(acc => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${acc.id}</td>
+                    <td>${acc.owner}</td>
+                    <td>$${acc.balance.toFixed(2)}</td>
+                    <td>
+                        <button class="action-btn deposit-btn" onclick="transact(${acc.id}, 'deposit')">Deposit</button>
+                        <button class="action-btn withdraw-btn" onclick="transact(${acc.id}, 'withdraw')">Withdraw</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function createAccount() {
+            const owner = document.getElementById('ownerName').value;
+            if (!owner) return alert('Please enter a name');
+            
+            await fetch(`${API_URL}?owner=${encodeURIComponent(owner)}`, { method: 'POST' });
+            document.getElementById('ownerName').value = '';
+            loadAccounts();
+        }
+
+        async function transact(id, type) {
+            const amount = prompt(`Enter amount to ${type}:`);
+            if (!amount || isNaN(amount)) return;
+
+            const response = await fetch(`${API_URL}/${id}/${type}?amount=${amount}`, { method: 'POST' });
+            if (response.ok) {
+                loadAccounts();
+            } else {
+                const error = await response.json(); // Spring Boot default error response
+                alert('Transaction failed: ' + (error.message || 'Unknown error'));
+            }
+        }
+
+        // Load accounts on start
+        loadAccounts();
+    </script>
+</body>
+</html>
